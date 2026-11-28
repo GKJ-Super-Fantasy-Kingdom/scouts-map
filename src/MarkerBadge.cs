@@ -20,6 +20,7 @@ namespace ScoutsMap
         private Color32 accent;
         private bool hasHover;
         private bool pressed;
+        private bool starReward;
         private Image arrow;
         private Image padlock;
         private Plugin owner;
@@ -66,19 +67,25 @@ namespace ScoutsMap
             return child;
         }
 
-        internal void Show(MarkerState state, Vector2 position, Vector2 bearing)
+        internal void Show(MarkerState state, Vector2 position, Vector2 bearing, bool useStar)
         {
-            if (State != state)
+            bool stateChanged = State != state;
+            bool available = state == MarkerState.Available;
+            if (stateChanged)
             {
                 State = state;
-                bool available = state == MarkerState.Available;
                 if (!available)
                     pressed = false;
                 plate.color = available ? Color.white : (Color)DisabledPlate;
                 symbol.color = available ? Color.white : (Color)DisabledSymbol;
-                symbol.sprite = entitySprite != null ? entitySprite : art.Symbol(Target.Icon, available);
                 RefreshOutline();
                 padlock.gameObject.SetActive(!available);
+            }
+            if (stateChanged || starReward != useStar)
+            {
+                starReward = useStar;
+                var starIcon = useStar ? RaceManager.Instance.GetResourceIcon(ResourceType.Stars) : null;
+                symbol.sprite = starIcon ?? entitySprite ?? art.Symbol(Target.Icon, available);
             }
             Rect.anchoredPosition = position;
             bearing.Normalize();

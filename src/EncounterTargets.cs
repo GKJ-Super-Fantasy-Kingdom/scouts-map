@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using HarmonyLib;
 using SuperFantasyKingdom;
 using SuperFantasyKingdom.Clickable;
@@ -41,6 +42,12 @@ namespace ScoutsMap
         private static readonly AccessTools.FieldRef<UnitQuest, string> CageAchievement = Field<UnitQuest, string>("requiredAchievement");
         private static readonly AccessTools.FieldRef<UnitQuest, GameObject> CageHint = Field<UnitQuest, GameObject>("questionMark");
         private static readonly AccessTools.FieldRef<UnitQuest, GameObject> CageReadyIcon = Field<UnitQuest, GameObject>("exclamationMark");
+        private static readonly AccessTools.FieldRef<Reward, Vector2Int> MinimumRewardCount =
+            Field<Reward, Vector2Int>("minMaxRewardAmount");
+        private static readonly AccessTools.FieldRef<Reward, List<RewardOption>> RewardOptions =
+            Field<Reward, List<RewardOption>>("rewardOptions");
+        private static readonly AccessTools.FieldRef<WorldRewardGiver, Reward> WorldReward =
+            Field<WorldRewardGiver, Reward>("reward");
 
         private static readonly Func<WorldUnit, int> RecruitPrice =
             AccessTools.MethodDelegate<Func<WorldUnit, int>>(AccessTools.DeclaredMethod(typeof(WorldUnit), "GetCoinCost"));
@@ -173,8 +180,8 @@ namespace ScoutsMap
                     if (string.IsNullOrEmpty(achievement) || unlocked.GetSolvedUnitQuests().Contains(achievement) ||
                         (!IsShowing(CageHint(cage)) && !IsShowing(CageReadyIcon(cage))))
                         return MarkerState.Hidden;
-                    return unlocked.GetUnlockedAchievements().Contains(achievement)
-                        ? MarkerState.Available : MarkerState.Restricted;
+                    // The game offers a task and hint before the achievement is earned.
+                    return MarkerState.Available;
                 case Destroyable salvage:
                     if (SalvageRequirement(salvage) != RaceEvent.None &&
                         !RaceDataManager.Instance.HasRaceEventFlag(SalvageRequirement(salvage)))
@@ -229,7 +236,7 @@ namespace ScoutsMap
                 Trap _ => "Ready to collect",
                 WorldMonster monster => $"Provoke (level {monster.GetLevel()})",
                 WorldHero _ => "Ready to unlock",
-                UnitQuest _ => "Achievement complete",
+                UnitQuest cage => UnitQuestProgress(cage),
                 _ => null
             };
             return (title, reason);
@@ -267,8 +274,6 @@ namespace ScoutsMap
                     return DungeonRestriction(dungeon);
                 case WorldApple _:
                     return "No unit can gain experience";
-                case UnitQuest _:
-                    return "Complete the unit’s achievement";
                 default:
                     return "A discovery requirement is still unmet";
             }
@@ -296,6 +301,39 @@ namespace ScoutsMap
             float progress = quest.GetProgressPercentage();
             return float.IsNaN(progress) || float.IsInfinity(progress) ? "Open quest" :
                 $"Quest in progress · {Mathf.FloorToInt(Mathf.Clamp01(progress) * 100f)}%";
+        }
+
+        private static string UnitQuestProgress(UnitQuest cage)
+        {
+            var id = CageAchievement(cage);
+            if (PermanentDataManager.Instance.GetUnlockedAchievements().Contains(id))
+                return "Achievement complete · Ready to claim";
+            return AddressablesManager.Instance.GetAchievement(id)?.GetDescription()
+                ?? "Select this marker to find the achievement hint";
+        }
+
+        internal static bool HasStarReward(ClickableSprite target) => target switch
+        {
+            BuildingWorldCamp camp => WorldSites.ShowsFirstVictoryStar(camp),
+            BuildingQuest quest when !(quest is BuildingSchool) => GuaranteesStar(quest.GetReward()),
+            WorldRewardGiver giver => GuaranteesStar(WorldReward(giver)),
+            _ => false
+        };
+
+        private static bool GuaranteesStar(Reward reward)
+        {
+            // Inspect the authored reward pool. GetRewardOptions rolls and caches the game's reward.
+            if (reward == null)
+                return false;
+            var options = RewardOptions(reward);
+            if (options == null)
+                return false;
+            int alternatives = 0;
+            foreach (var option in options)
+                if (!(option is RewardOptionResource resource && resource.type == ResourceType.Stars &&
+                      resource.amount > 0 && resource.probability > 0))
+                    alternatives++;
+            return alternatives < options.Count && alternatives < MinimumRewardCount(reward).x;
         }
 
         private static string DungeonRestriction(BuildingDungeon dungeon)

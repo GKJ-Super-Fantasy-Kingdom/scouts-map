@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Add **While Details Held** as a visibility option for each marker category and for unit building upgrades.
+- Clear unit building badges after the last native upgrade, with an option to clear them after the first hire.
+- Show discovered unit achievement quests, including hints and ready claims, and clear badges when the quests are confirmed.
+- Use a configurable star icon for verified star rewards.
+- Document Human and Undead marker categories and configuration keys in separate CSVs.
+
 ## 0.4.2
 
 - Give actionable map badges a stepped white outer edge on mouse hover and press. Keep the dark inner edge and category color visible, and keep locked badges muted during hover.

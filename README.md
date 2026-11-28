@@ -12,15 +12,40 @@ Scout’s Map is a BepInEx navigation mod for Super Fantasy Kingdom. See the [pl
 | Chests, hermits, world rewards, spells, traps, offers, drops, and recruits | The stock world marker announces the encounter. The target must remain active. Prices, spell slots, and roster restrictions follow the game’s current rules. |
 | Monsters to provoke | A native provocation encounter on an uncovered tile. The badge checks the native work hours, pending provocation, boss and glory rush gates. |
 | Hero encounters | The game’s marker or the revealed hero’s active position. Remaining kills distinguish a quest in progress from an unlock ready to claim. |
-| Quest sites and boards | An uncovered, interactable site or a native marker. Open and turn-in badges follow the native objective and can be toggled independently. Finished quest chains are omitted. |
+| Quest sites and boards | An uncovered, interactable site or a native marker. Open and turn-in badges follow the native objective and can be toggled independently. The last claimed stage clears a one-time site. The quest board can offer another objective after a claim. |
+| Unit achievement quests | An uncovered, interactable unit with a native question mark or ready-to-claim indicator. The marker gives access to the native hint and clears when the achievement quest is confirmed. |
+| Unit buildings | The badge clears when a living recruit reaches its final native upgrade. Temporary blocks such as an absent recruit can still show a lock. |
 | Restoration | Native damage, remaining repairs, or an unrestored spot. Fixed-cost actions read the native price. Multi-option plots point to the building chooser. |
 | Pirates and Wonders | Uses the native expedition, purchase, or reward state and checks any fixed price. |
 | Witch bonfires, hospitals, and trades | A revealed, interactable site. Star, eligible unit, and resource checks determine whether to lock the badge. |
-| Optional rare finds, coastal salvage, and cages | Stock pickup markers for rare finds and selected salvage. Cages require a revealed site and the game’s hint or achievement-ready indicator. |
+| Optional rare finds and coastal salvage | Stock pickup markers for rare finds and selected salvage. |
 
 The mod uses stock arrows to discover transient encounters and tracks each encounter while the target remains eligible. On-screen markers sit centered above targets when there is space inside the HUD-safe frame. Off-screen destinations and targets behind the HUD use directional badges. When markers would overlap, the marker with placement priority is shown.
 
 Routine resources, decorative objects, undiscovered content, and native villain portraits keep their stock UI.
+
+## Marker catalogs
+
+Download the [Human marker CSV](docs/markers/human.csv) or [Undead marker CSV](docs/markers/undead.csv). Each lists the scene object, native component, Scout’s Map category, configuration keys, and the condition that clears the badge. The catalogs use the installed 0.8.070 Human and Undead scenes and include common runtime encounters. Scene entries still depend on the game’s discovery, scenario and progression rules.
+
+- **Unit buildings.** Griffin, Spearman and other recruit buildings disappear when their native upgrade path is exhausted. Set `[Markers] UnitBuildingUpgrades = false` to hide their badges after first recruitment. `Services` controls the family.
+- **Quests.** Snake Lair and the keep’s Shield Quest clear after the last stage is claimed. The `OpenQuests` and `QuestTurnIns` keys control the corresponding states. Set `[Markers] UnitCages = true` to show entity achievement quests. New configurations enable it by default.
+- **Star rewards.** `[MarkerAppearance] StarRewardIcons` defaults to on. It replaces the building or encounter icon with a star for a first-victory camp or a guaranteed direct star reward at the current quest stage. The badge still follows its original category switch.
+
+The CSVs also identify native-only interactions, including scripted NPC dialogue steps and ordinary city construction plots.
+
+## Marker visibility
+
+Each category under `[Markers]` accepts `true` for normal visibility, `false` to hide it, or `While Details Held` to show it only while you hold the game’s Details action. Use Alt with the default keyboard binding or your configured Details control on gamepad. You can also use these modes for `UnitBuildingUpgrades`.
+
+```ini
+[Markers]
+Shops = true
+Restoration = While Details Held
+RareFinds = false
+```
+
+The mode controls Scout’s Map badges. Normal discovery, availability, and completion rules still apply.
 
 ## World building audit
 

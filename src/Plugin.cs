@@ -17,6 +17,7 @@ namespace ScoutsMap
     public sealed class Plugin : BaseUnityPlugin
     {
         private const string Id = "gkj.scoutsmap";
+        private const string DetailsAction = "Game/WorkerMenu";
 
         private static readonly AccessTools.FieldRef<UIManager, CanvasGroup> MarkerContainer =
             AccessTools.FieldRefAccess<UIManager, CanvasGroup>("markerContainer");
@@ -94,6 +95,12 @@ namespace ScoutsMap
                 camera != null && !camera.IsCutscene() && !camera.IsMoving() && !DialogueManager.Instance.IsInDialogue();
         }
 
+        private static bool IsDetailsHeld()
+        {
+            var gamepad = GamepadManager.Instance;
+            return gamepad != null && gamepad.GetPlayerInput()?.actions?.FindAction(DetailsAction)?.IsPressed() == true;
+        }
+
         private void LateUpdate()
         {
             if (!CanShow() || !BindFrame())
@@ -123,6 +130,7 @@ namespace ScoutsMap
 
             occupied.Clear();
             edgeMarkers.Clear();
+            bool detailsHeld = IsDetailsHeld();
             for (int index = 0; index < markers.Count;)
             {
                 var marker = markers[index];
@@ -134,7 +142,7 @@ namespace ScoutsMap
                     markers.RemoveAt(index);
                     continue;
                 }
-                DrawMarker(marker, frame, camera, scale);
+                DrawMarker(marker, frame, camera, scale, detailsHeld);
                 index++;
             }
             foreach (var (marker, state, target) in edgeMarkers)
@@ -239,9 +247,9 @@ namespace ScoutsMap
             markers.Add(target);
         }
 
-        private void DrawMarker(MarkerTarget marker, MarkerBounds frame, Camera camera, float scale)
+        private void DrawMarker(MarkerTarget marker, MarkerBounds frame, Camera camera, float scale, bool detailsHeld)
         {
-            if (!groups.Enabled(marker.Group))
+            if (!groups.Enabled(marker, detailsHeld))
             {
                 marker.ReplaceNativeImage(false);
                 HideMarker(marker);
@@ -280,7 +288,7 @@ namespace ScoutsMap
             RectTransformUtility.ScreenPointToLocalPointInRectangle(root, screen, uiCamera, out var local);
             if (marker.Badge == null)
                 marker.Badge = MarkerBadge.Create(this, root, marker, art);
-            marker.Badge.Show(state, local, bearing);
+            marker.Badge.Show(state, local, bearing, groups.UseStarIcon(marker));
         }
 
         private static void HideMarker(MarkerTarget marker)
@@ -291,7 +299,7 @@ namespace ScoutsMap
 
         internal void Focus(MarkerTarget marker)
         {
-            if (CanShow() && groups.Enabled(marker.Group) && marker.Read() == MarkerState.Available)
+            if (CanShow() && groups.Enabled(marker, IsDetailsHeld()) && marker.Read() == MarkerState.Available)
                 GameCamera.Instance.SetPosition(marker.Position);
         }
 

@@ -1,12 +1,12 @@
 param(
     [string]$GameDir = 'D:/SteamLibrary/steamapps/common/Super Fantasy Kingdom',
-    [string]$ProfileDir = "$env:APPDATA/Thunderstore Mod Manager/DataFolder/SuperFantasyKingdom/profiles/Daybook Dev"
+    [string]$ProfileDir = "$env:APPDATA/Thunderstore Mod Manager/DataFolder/SuperFantasyKingdom/profiles/Daybook Dev",
+    [string]$ModPath = (Join-Path $PSScriptRoot '../bin/Release/netstandard2.1/ScoutsMap.dll')
 )
 
 $ErrorActionPreference = 'Stop'
 Add-Type -Path (Join-Path $ProfileDir 'BepInEx/core/Mono.Cecil.dll')
 $nativePath = Join-Path $GameDir 'Super Fantasy Kingdom_Data/Managed/Assembly-CSharp.dll'
-$modPath = Join-Path $PSScriptRoot '../bin/Release/netstandard2.1/ScoutsMap.dll'
 
 $native = [Mono.Cecil.AssemblyDefinition]::ReadAssembly($nativePath)
 $mod = [Mono.Cecil.AssemblyDefinition]::ReadAssembly((Resolve-Path $modPath).Path)

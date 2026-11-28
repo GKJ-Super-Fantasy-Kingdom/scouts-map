@@ -50,6 +50,10 @@ namespace ScoutsMap
         private static readonly AccessTools.FieldRef<BuildingUnit, string> UnitId = Field<BuildingUnit, string>("unitIdentifier");
         private static readonly AccessTools.FieldRef<BuildingUnit, ResourceType> UnitCurrency = Field<BuildingUnit, ResourceType>("m_Cost");
         private static readonly AccessTools.FieldRef<BuildingUnit, bool> UnitBought = Field<BuildingUnit, bool>("m_Bought");
+        private static readonly AccessTools.FieldRef<BuildingWorldCamp, GameObject> CampStar =
+            Field<BuildingWorldCamp, GameObject>("star");
+        private static readonly AccessTools.FieldRef<BuildingWorldCamp, MiniBoss> CampBoss =
+            Field<BuildingWorldCamp, MiniBoss>("miniBossToSpawn");
         private static readonly AccessTools.FieldRef<BuildingCloudColor, bool> CloudColorUnlocked =
             Field<BuildingCloudColor, bool>("m_IsUpgraded");
         private static readonly AccessTools.FieldRef<RaceUnlockablePlaceholder, Transform> UnlockedPlot =
@@ -99,6 +103,13 @@ namespace ScoutsMap
         internal static Sprite RestoreIcon(BuildingSpotWorld plot) =>
             plot.size == BuildingSize.WorldSmall ? RaceManager.Instance.GetResourceData(PlotResource(plot))?.icon : null;
 
+        internal static bool IsUnitBuildingUpgrade(ClickableSprite target) => target is BuildingUnit unit && UnitBought(unit);
+
+        internal static bool ShowsFirstVictoryStar(BuildingWorldCamp camp) =>
+            !MainManager.Instance.IsChallenge() && CampStar(camp) is GameObject star && star != null &&
+            star.activeSelf && CampBoss(camp) is MiniBoss boss && boss != null &&
+            !RaceDataManager.Instance.HasBeatenMonster(boss.GetEntityIdentifier());
+
         internal static MarkerState Read(ClickableSprite target, ClickableSprite interaction)
         {
             switch (target)
@@ -121,6 +132,12 @@ namespace ScoutsMap
                     return MarkerState.Hidden;
                 case BuildingTradingPost _:
                     return ReadTrades((UIBuildingWorldOverlay)interaction);
+                case BuildingUnit unit:
+                    var recruited = UnitManager.Instance.GetUnit(UnitId(unit));
+                    if (recruited != null && !recruited.IsDead() &&
+                        UnitManager.Instance.GetUpgradeCost(UnitId(unit), UnitCurrency(unit)) < 0)
+                        return MarkerState.Hidden;
+                    break;
             }
 
             if (Restriction(target) != null)

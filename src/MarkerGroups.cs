@@ -11,7 +11,14 @@ namespace ScoutsMap
 
     internal sealed class MarkerGroups
     {
-        private readonly ConfigEntry<bool>[] entries = new ConfigEntry<bool>[Enum.GetValues(typeof(MarkerGroup)).Length];
+        private const string Show = "true";
+        private const string Hide = "false";
+        private const string ShowWhileDetailsHeld = "While Details Held";
+        private const string VisibilityModes =
+            " true = show normally; false = hide; While Details Held = show while the game's Details action is held.";
+        private readonly ConfigEntry<string>[] entries = new ConfigEntry<string>[Enum.GetValues(typeof(MarkerGroup)).Length];
+        private readonly ConfigEntry<string> unitBuildingUpgrades;
+        private readonly ConfigEntry<bool> starRewardIcons;
 
         internal MarkerGroups(ConfigFile config)
         {
@@ -28,14 +35,51 @@ namespace ScoutsMap
             Bind(MarkerGroup.Recruiting, "Recruit, unit reward and hero encounters.");
             Bind(MarkerGroup.Magic, "Spells and relics.");
             Bind(MarkerGroup.Rewards, "World rewards, pirate expeditions and Wonders.");
-            Bind(MarkerGroup.RareFinds, "XP apples, shards, Super Metal and high-value salvage.", false);
-            Bind(MarkerGroup.UnitCages, "Discovered achievement-based unit cages.", false);
+            Bind(MarkerGroup.RareFinds, "XP apples, shards, Super Metal and high-value salvage.", Hide);
+            Bind(MarkerGroup.UnitCages, "Discovered unit achievement quests and ready claims.");
+            unitBuildingUpgrades = BindVisibility("UnitBuildingUpgrades",
+                "Visibility of unit building markers after the first hire, within the Services setting.");
+            starRewardIcons = config.Bind("MarkerAppearance", "StarRewardIcons", true,
+                "Use a star icon when the native encounter has a verified star reward.");
 
-            void Bind(MarkerGroup group, string description, bool enabled = true) =>
-                entries[(int)group] = config.Bind("Markers", group.ToString(), enabled, description);
+            void Bind(MarkerGroup group, string description, string visibility = Show) =>
+                entries[(int)group] = BindVisibility(group.ToString(), description, visibility);
+
+            ConfigEntry<string> BindVisibility(string key, string description, string visibility = Show) =>
+                config.Bind("Markers", key, visibility,
+                    new ConfigDescription(description + VisibilityModes, new VisibilityChoices(visibility)));
         }
 
-        internal bool Enabled(MarkerGroup group) => entries[(int)group].Value;
+        internal bool Enabled(MarkerTarget target, bool detailsHeld) =>
+            IsVisible(entries[(int)target.Group].Value, detailsHeld) &&
+            (IsVisible(unitBuildingUpgrades.Value, detailsHeld) || !WorldSites.IsUnitBuildingUpgrade(target.Clickable));
+
+        private static bool IsVisible(string visibility, bool detailsHeld) =>
+            visibility == Show || (visibility == ShowWhileDetailsHeld && detailsHeld);
+
+        private sealed class VisibilityChoices : AcceptableValueList<string>
+        {
+            internal VisibilityChoices(string defaultValue)
+                : base(defaultValue, defaultValue == Show ? Hide : Show, ShowWhileDetailsHeld) { }
+
+            public override object Clamp(object value)
+            {
+                if (value is string text)
+                {
+                    if (string.Equals(text, Show, StringComparison.OrdinalIgnoreCase))
+                        return Show;
+                    if (string.Equals(text, Hide, StringComparison.OrdinalIgnoreCase))
+                        return Hide;
+                    if (string.Equals(text, ShowWhileDetailsHeld, StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(text, "WhileDetailsHeld", StringComparison.OrdinalIgnoreCase))
+                        return ShowWhileDetailsHeld;
+                }
+                return base.Clamp(value);
+            }
+        }
+
+        internal bool UseStarIcon(MarkerTarget target) => starRewardIcons.Value &&
+            EncounterTargets.HasStarReward(target.Clickable);
 
         internal static MarkerGroup Get(MarkerIcon icon, bool questTurnIn)
         {
