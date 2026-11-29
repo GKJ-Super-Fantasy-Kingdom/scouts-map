@@ -13,7 +13,7 @@ using UnityEngine.UI;
 
 namespace ScoutsMap
 {
-    [BepInPlugin(Id, "Scout's Map", "0.4.2")]
+    [BepInPlugin(Id, "Scout's Map", "0.6.0")]
     public sealed class Plugin : BaseUnityPlugin
     {
         private const string Id = "gkj.scoutsmap";
@@ -34,6 +34,7 @@ namespace ScoutsMap
         private readonly List<MarkerTarget> markers = new List<MarkerTarget>();
         private readonly Dictionary<int, MarkerTarget> discovered = new Dictionary<int, MarkerTarget>();
         private MarkerGroups groups;
+        private MarkerDisplay display;
         private bool scanSceneSites;
         private readonly List<MarkerPoint> occupied = new List<MarkerPoint>();
         private readonly Dictionary<Sprite, Bounds> spriteMeshBounds = new Dictionary<Sprite, Bounds>();
@@ -55,6 +56,7 @@ namespace ScoutsMap
             try
             {
                 groups = new MarkerGroups(Config);
+                display = new MarkerDisplay(Config);
                 System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(EncounterTargets).TypeHandle);
                 System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(WorldSites).TypeHandle);
                 art = new MarkerArt();
@@ -127,6 +129,8 @@ namespace ScoutsMap
             float scale = (unit - origin).magnitude;
             if (scale <= 0f)
                 return;
+            float sizeMultiplier = display.BadgeScale;
+            float badgeScale = scale * sizeMultiplier;
 
             occupied.Clear();
             edgeMarkers.Clear();
@@ -142,18 +146,11 @@ namespace ScoutsMap
                     markers.RemoveAt(index);
                     continue;
                 }
-                DrawMarker(marker, frame, camera, scale, detailsHeld);
+                DrawMarker(marker, frame, camera, badgeScale, sizeMultiplier, detailsHeld);
                 index++;
             }
-            foreach (var (marker, state, target) in edgeMarkers)
-            {
-                if (MarkerLayout.TryPlaceEdge(frame, target.x, target.y, Screen.width / 2f, Screen.height / 2f,
-                    scale, occupied, out var position))
-                    ShowMarker(marker, state, position, (Vector2)target - new Vector2(position.X, position.Y));
-                else
-                    HideMarker(marker);
-            }
-            DrawTooltip(frame, scale);
+            DrawEdgeMarkers(frame, badgeScale, sizeMultiplier);
+            DrawTooltip(frame, scale, badgeScale);
         }
 
         private bool BindFrame()
@@ -247,59 +244,105 @@ namespace ScoutsMap
             markers.Add(target);
         }
 
-        private void DrawMarker(MarkerTarget marker, MarkerBounds frame, Camera camera, float scale, bool detailsHeld)
+        private void DrawMarker(MarkerTarget marker, MarkerBounds frame, Camera camera, float badgeScale,
+            float sizeMultiplier, bool detailsHeld)
         {
             if (!groups.Enabled(marker, detailsHeld))
             {
-                marker.ReplaceNativeImage(false);
-                HideMarker(marker);
+                HideMarker(marker, replaceNative: false);
                 return;
             }
             MarkerState state = marker.NeedsNativeMarker && host.alpha <= 0.01f
                 ? MarkerState.Hidden : marker.Read();
-            marker.ReplaceNativeImage(marker.NeedsNativeMarker || state != MarkerState.Hidden);
-            if (state != MarkerState.Hidden)
+            if (!display.ShowsState(state))
             {
-                Vector3 target = camera.WorldToScreenPoint(marker.Position);
-                if (target.z > 0f)
-                {
-                    Vector3 top = camera.WorldToScreenPoint(marker.GetVisualTop(spriteMeshBounds));
-                    if ((camera.pixelRect.Contains(target) || camera.pixelRect.Contains(top)) && MarkerLayout.TryPlaceAbove(frame,
-                        new MarkerPoint(top.x, top.y), scale, out var position))
-                    {
-                        if (MarkerLayout.TryReserve(position, scale, occupied))
-                            ShowMarker(marker, state, position, Vector2.down);
-                        else
-                            HideMarker(marker);
-                    }
-                    else
-                    {
-                        edgeMarkers.Add((marker, state, target));
-                    }
-                    return;
-                }
+                HideMarker(marker, replaceNative: state == MarkerState.Hidden && marker.NeedsNativeMarker);
+                return;
             }
-            HideMarker(marker);
+
+            Vector3 target = camera.WorldToScreenPoint(marker.Position);
+            if (target.z <= 0f)
+            {
+                HideMarker(marker, replaceNative: true);
+                return;
+            }
+
+            Vector3 top = camera.WorldToScreenPoint(marker.GetVisualTop(spriteMeshBounds));
+            MarkerPoint position = default;
+            bool anchored = (camera.pixelRect.Contains(target) || camera.pixelRect.Contains(top)) &&
+                MarkerLayout.TryPlaceAbove(frame, new MarkerPoint(top.x, top.y), badgeScale, out position);
+            if (!display.ShowsPlacement(isEdge: !anchored, detailsHeld))
+            {
+                HideMarker(marker, replaceNative: false);
+                return;
+            }
+
+            if (!anchored)
+                edgeMarkers.Add((marker, state, target));
+            else if (MarkerLayout.TryReserve(position, badgeScale, occupied))
+                ShowMarker(marker, state, position, Vector2.down, isEdge: false, sizeMultiplier);
+            else
+                HideMarker(marker, replaceNative: true);
         }
 
-        private void ShowMarker(MarkerTarget marker, MarkerState state, MarkerPoint point, Vector2 bearing)
+        private void DrawEdgeMarkers(MarkerBounds frame, float badgeScale, float sizeMultiplier)
         {
+            int limit = display.EdgeArrowLimit;
+            var center = new Vector2(Screen.width / 2f, Screen.height / 2f);
+            if (limit > 0 && edgeMarkers.Count > limit)
+            {
+                edgeMarkers.Sort((left, right) =>
+                {
+                    int priority = MarkerLayout.CompareEdgePriority(
+                        left.State == MarkerState.Available, ((Vector2)left.Target - center).sqrMagnitude,
+                        right.State == MarkerState.Available, ((Vector2)right.Target - center).sqrMagnitude);
+                    return priority != 0 ? priority : left.Marker.InstanceId.CompareTo(right.Marker.InstanceId);
+                });
+            }
+
+            int shown = 0;
+            foreach (var (marker, state, target) in edgeMarkers)
+            {
+                if (limit > 0 && shown >= limit)
+                {
+                    HideMarker(marker, replaceNative: false);
+                    continue;
+                }
+                if (MarkerLayout.TryPlaceEdge(frame, target.x, target.y, center.x, center.y, badgeScale, occupied, out var position))
+                {
+                    ShowMarker(marker, state, position, (Vector2)target - new Vector2(position.X, position.Y),
+                        isEdge: true, sizeMultiplier);
+                    shown++;
+                }
+                else
+                    HideMarker(marker, replaceNative: true);
+            }
+        }
+
+        private void ShowMarker(MarkerTarget marker, MarkerState state, MarkerPoint point, Vector2 bearing,
+            bool isEdge, float sizeMultiplier)
+        {
+            marker.ReplaceNativeImage(true);
             var screen = new Vector2(point.X, point.Y);
             RectTransformUtility.ScreenPointToLocalPointInRectangle(root, screen, uiCamera, out var local);
             if (marker.Badge == null)
                 marker.Badge = MarkerBadge.Create(this, root, marker, art);
-            marker.Badge.Show(state, local, bearing, groups.UseStarIcon(marker));
+            marker.Badge.Show(state, local, bearing, groups.UseStarIcon(marker), isEdge, sizeMultiplier);
         }
 
-        private static void HideMarker(MarkerTarget marker)
+        private static void HideMarker(MarkerTarget marker, bool replaceNative)
         {
+            marker.ReplaceNativeImage(replaceNative);
             if (marker.Badge != null && marker.Badge.gameObject.activeSelf)
                 marker.Badge.gameObject.SetActive(false);
         }
 
-        internal void Focus(MarkerTarget marker)
+        internal void Focus(MarkerBadge badge)
         {
-            if (CanShow() && groups.Enabled(marker, IsDetailsHeld()) && marker.Read() == MarkerState.Available)
+            bool detailsHeld = IsDetailsHeld();
+            MarkerTarget marker = badge.Target;
+            if (CanShow() && badge.isActiveAndEnabled && display.ShowsPlacement(badge.IsEdge, detailsHeld) &&
+                groups.Enabled(marker, detailsHeld) && marker.Read() == MarkerState.Available)
                 GameCamera.Instance.SetPosition(marker.Position);
         }
 
@@ -322,7 +365,7 @@ namespace ScoutsMap
                 tooltip.gameObject.SetActive(false);
         }
 
-        private void DrawTooltip(MarkerBounds frame, float scale)
+        private void DrawTooltip(MarkerBounds frame, float scale, float badgeScale)
         {
             if (hovered == null)
                 return;
@@ -381,7 +424,7 @@ namespace ScoutsMap
 
             Vector2 badge = RectTransformUtility.WorldToScreenPoint(uiCamera, hovered.Rect.position);
             if (!MarkerLayout.TryPlaceTooltip(frame, new MarkerPoint(badge.x, badge.y), tooltip.sizeDelta.x * scale,
-                tooltip.sizeDelta.y * scale, scale, occupied, out var position))
+                tooltip.sizeDelta.y * scale, badgeScale, occupied, out var position))
             {
                 tooltip.gameObject.SetActive(false);
                 return;

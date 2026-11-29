@@ -21,9 +21,23 @@ Gamepad players can see the markers while using the game’s usual controls. Mar
 
 New configurations enable `UnitCages` for entity achievement quests. `UnitBuildingUpgrades` uses the same three visibility modes for unit buildings after the first hire. Set `[MarkerAppearance] StarRewardIcons = false` to keep the regular art for star rewards. `RareFinds` is off by default.
 
+### Marker Display
+
+| Setting in `[MarkerDisplay]` | Default | What it does |
+| --- | --- | --- |
+| `OnScreenBadges` | `Always` | Show badges above visible destinations. Also accepts `While Details Held` and `Off`. |
+| `EdgeArrows` | `Always` | Show arrows for destinations off-screen or behind the HUD. Also accepts `While Details Held` and `Off`. |
+| `HideUnavailable` | `false` | Keep dimmed badges and their requirements visible. Set to `true` to hide them. |
+| `EdgeArrowLimit` | `0` | Use all available space, or cap arrows at 4, 8, 12, or 16. A cap favors available destinations, then closer ones. |
+| `BadgeSizePercent` | `100` | Resize markers and their click areas from 80% to 125% in 5% steps. |
+
+The category and display settings both apply. The game can still show its own arrows where a replacement is hidden.
+
 Find each entity’s category and configuration key in the [Human marker CSV](https://github.com/GKJ-Super-Fantasy-Kingdom/scouts-map/blob/main/docs/markers/human.csv) and [Undead marker CSV](https://github.com/GKJ-Super-Fantasy-Kingdom/scouts-map/blob/main/docs/markers/undead.csv).
 
 ## Screenshots
+
+These captures show version 0.4.2 on game build 0.8.069.
 
 **Human · 1× UI scale**
 
@@ -35,9 +49,9 @@ Find each entity’s category and configuration key in the [Human marker CSV](ht
 
 ## Compatibility
 
-Scout’s Map supports Human and Undead kingdoms on Super Fantasy Kingdom 0.8.070. It uses the game’s discovery and availability rules and stores no save data.
+Scout’s Map targets Super Fantasy Kingdom 0.8.070 and includes Human and Undead marker catalogs. It uses the game’s discovery and availability rules and stores no save data.
 
-Use [Visitor Calendar](https://thunderstore.io/c/super-fantasy-kingdom/p/GKJ/VisitorCalendar/) for arrival dates and [Production Bottlenecks](https://thunderstore.io/c/super-fantasy-kingdom/p/GKJ/ProductionBottlenecks/) for blocked building production. Both can be used alongside Scout’s Map.
+Use [Visitor Calendar](https://thunderstore.io/c/super-fantasy-kingdom/p/GKJ/VisitorCalendar/) for arrival dates and [Production Bottlenecks](https://thunderstore.io/c/super-fantasy-kingdom/p/GKJ/ProductionBottlenecks/) for blocked building production.
 
 ## Installation
 

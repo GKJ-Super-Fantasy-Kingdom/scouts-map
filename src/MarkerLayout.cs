@@ -99,6 +99,12 @@ namespace ScoutsMap
             }
         }
 
+        internal static int CompareEdgePriority(bool available, float distanceSquared, bool otherAvailable, float otherDistanceSquared)
+        {
+            int byAvailability = otherAvailable.CompareTo(available);
+            return byAvailability == 0 ? distanceSquared.CompareTo(otherDistanceSquared) : byAvailability;
+        }
+
         internal static bool TryPlaceEdge(MarkerBounds frame, float targetX, float targetY,
             float centerX, float centerY, float scale, List<MarkerPoint> occupied, out MarkerPoint result)
         {

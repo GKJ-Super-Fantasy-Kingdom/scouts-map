@@ -2,7 +2,7 @@
 
 Scout’s Map is a BepInEx navigation mod for Super Fantasy Kingdom. See the [player guide](thunderstore/README.md) for controls, marker settings, and installation.
 
-**Unreleased changes.** The new marker visibility modes, expanded quest badges, star icons, and marker catalogs are in development on this branch. Thunderstore currently serves 0.4.2.
+**Version 0.6.0** adds independent display settings for on-screen badges and edge arrows, plus expanded quest badges and star icons. See the [release verification](docs/verification/current-release.md) for package status.
 
 ## Installation
 
@@ -65,11 +65,25 @@ RareFinds = false
 
 The mode controls Scout’s Map badges. Normal discovery, availability, and completion rules still apply.
 
+Use `[MarkerDisplay]` in the same config file to control how the selected categories appear.
+
+| Setting | Default | Choices |
+| --- | --- | --- |
+| `OnScreenBadges` | `Always` | `Always`, `While Details Held`, or `Off` for badges above visible targets |
+| `EdgeArrows` | `Always` | The same modes for off-screen or HUD-obscured targets |
+| `HideUnavailable` | `false` | Set to `true` to hide unavailable Scout’s Map markers |
+| `EdgeArrowLimit` | `0` | No extra limit at `0`, or cap edge arrows at `4`, `8`, `12`, or `16` |
+| `BadgeSizePercent` | `100` | Scale the badge and its click area to 80–125% in steps of 5% |
+
+Visibility requires both the category and placement to be enabled. A cap prioritizes available targets, then proximity to the center of the view within each availability group. The game can still show its own arrows when a Scout’s Map setting hides a replacement.
+
 ## Compatibility
 
 The marker catalogs cover the Human and Undead scenes from Super Fantasy Kingdom **0.8.070**. Marker availability follows native discovery and progression. Map badges are visible with a controller, and marker selection uses the mouse.
 
 ## Screenshots
+
+These captures show version 0.4.2 on game build 0.8.069.
 
 ![Human map at 1× showing the hover outline on a Scout’s Map marker.](docs/screenshots/current/human-marker-1x.png)
 
@@ -104,7 +118,7 @@ dotnet run --project tests/LayoutChecks.csproj -c Release
 python package.py
 ```
 
-Import `dist/ScoutsMap-0.4.2.zip` as a local mod in Thunderstore Mod Manager. The archive contains the plugin and package metadata. The build references game and loader DLLs from the installed dependencies.
+Import `dist/ScoutsMap-0.6.0.zip` as a local mod in Thunderstore Mod Manager. The archive contains the plugin and package metadata. The build references game and loader DLLs from the installed dependencies.
 
 ## Contributing
 

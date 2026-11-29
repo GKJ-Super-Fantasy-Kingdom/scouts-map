@@ -58,5 +58,32 @@ foreach (var (scale, safe) in new[]
         throw new Exception($"Two click targets overlap at {scale}x.");
     if (MarkerLayout.TryPlaceEdge(new MarkerBounds(0, 0, 18, 18), 2000, 1450, 640, 360, scale, occupied, out _))
         throw new Exception("A viewport smaller than a badge must leave the HUD clear.");
+
+    foreach (float multiplier in new[] { 0.8f, 1f, 1.25f })
+    {
+        float badgeScale = scale * multiplier;
+        float halfBadge = MarkerLayout.BadgeSize * badgeScale / 2f;
+        occupied.Clear();
+        if (!MarkerLayout.TryPlaceAbove(safe, new MarkerPoint(640, 340), badgeScale, out var anchor) ||
+            !MarkerLayout.TryReserve(anchor, badgeScale, occupied) ||
+            Math.Abs(anchor.Y - halfBadge - 340f - 4f * badgeScale) > 0.01f ||
+            MarkerLayout.TryReserve(new MarkerPoint(anchor.X + halfBadge, anchor.Y), badgeScale, occupied))
+            throw new Exception($"Scaled badges must retain anchored alignment and separate click areas at {scale}x.");
+        if (!MarkerLayout.TryPlaceEdge(safe, 2000, 1450, 640, 360, badgeScale, occupied, out var arrow) ||
+            arrow.X + halfBadge > safe.Right || arrow.Y + halfBadge > safe.Top)
+            throw new Exception($"Scaled edge arrows must stay clear of the HUD at {scale}x.");
+        if (!MarkerLayout.TryPlaceTooltip(safe, anchor, 200 * scale, 54 * scale, badgeScale, occupied, out var tooltip) ||
+            Math.Abs(tooltip.X - anchor.X) < 100 * scale + halfBadge &&
+                Math.Abs(tooltip.Y - anchor.Y) < 27 * scale + halfBadge)
+            throw new Exception($"A tooltip must clear the scaled badge at {scale}x.");
+    }
 }
-Console.WriteLine("PASS tooltip and badge separation, anchored alignment, and HUD clearance at 1x and 1.5x.");
+
+if (MarkerLayout.CompareEdgePriority(true, 400, false, 100) >= 0 ||
+    MarkerLayout.CompareEdgePriority(false, 100, true, 400) <= 0 ||
+    MarkerLayout.CompareEdgePriority(true, 100, true, 400) >= 0 ||
+    MarkerLayout.CompareEdgePriority(false, 400, false, 100) <= 0 ||
+    MarkerLayout.CompareEdgePriority(true, 100, true, 100) != 0)
+    throw new Exception("Capped arrows should prefer available destinations, then the nearest in each group.");
+
+Console.WriteLine("PASS badge size, tooltip separation, anchored alignment, HUD clearance at 1x and 1.5x, and edge priority.");

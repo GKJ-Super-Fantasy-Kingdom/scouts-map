@@ -28,6 +28,7 @@ namespace ScoutsMap
         internal RectTransform Rect { get; private set; }
         internal MarkerTarget Target { get; private set; }
         internal MarkerState State { get; private set; }
+        internal bool IsEdge { get; private set; }
 
         internal static MarkerBadge Create(Plugin owner, Transform parent, MarkerTarget target, MarkerArt art)
         {
@@ -67,7 +68,7 @@ namespace ScoutsMap
             return child;
         }
 
-        internal void Show(MarkerState state, Vector2 position, Vector2 bearing, bool useStar)
+        internal void Show(MarkerState state, Vector2 position, Vector2 bearing, bool useStar, bool isEdge, float sizeMultiplier)
         {
             bool stateChanged = State != state;
             bool available = state == MarkerState.Available;
@@ -87,7 +88,9 @@ namespace ScoutsMap
                 var starIcon = useStar ? RaceManager.Instance.GetResourceIcon(ResourceType.Stars) : null;
                 symbol.sprite = starIcon ?? entitySprite ?? art.Symbol(Target.Icon, available);
             }
+            IsEdge = isEdge;
             Rect.anchoredPosition = position;
+            Rect.localScale = new Vector3(sizeMultiplier, sizeMultiplier, 1f);
             bearing.Normalize();
             symbol.rectTransform.anchoredPosition = -bearing * 2f;
             arrow.rectTransform.anchoredPosition = bearing * 11.5f;
@@ -140,7 +143,7 @@ namespace ScoutsMap
                 !IsRaycastLocationValid(eventData.position, eventData.pressEventCamera))
                 return;
             eventData.Use();
-            owner.Focus(Target);
+            owner.Focus(this);
         }
 
         public void OnPointerEnter(PointerEventData eventData)

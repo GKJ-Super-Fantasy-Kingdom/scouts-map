@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
+- Configure on-screen badges and edge arrows independently, and choose whether to hide unavailable destinations, cap edge arrows, or resize badges.
 - Add **While Details Held** as a visibility option for each marker category and for unit building upgrades.
 - Clear unit building badges after the last native upgrade, with an option to clear them after the first hire.
 - Show discovered unit achievement quests, including hints and ready claims, and clear badges when the quests are confirmed.
