@@ -2,7 +2,20 @@
 
 Scout’s Map is a BepInEx navigation mod for Super Fantasy Kingdom. See the [player guide](thunderstore/README.md) for controls, marker settings, and installation.
 
-## Discovery and availability
+**Unreleased changes.** The new marker visibility modes, expanded quest badges, star icons, and marker catalogs are in development on this branch. Thunderstore currently serves 0.4.2.
+
+## Installation
+
+Get the released mod from [Thunderstore](https://thunderstore.io/c/super-fantasy-kingdom/p/GKJ/ScoutsMap/).
+
+Install **ScoutsMap** by **GKJ** in your Super Fantasy Kingdom profile and choose **Start modded**.
+
+## Features
+
+- Find discovered routes, shops, objectives, rewards, and recruits through contextual markers on the kingdom map.
+- Follow availability indicators and use a marker to center the camera on its destination.
+
+### Discovery and Availability
 
 | Destination | Native signal |
 | --- | --- |
@@ -24,7 +37,12 @@ The mod uses stock arrows to discover transient encounters and tracks each encou
 
 Routine resources, decorative objects, undiscovered content, and native villain portraits keep their stock UI.
 
-## Marker catalogs
+## How to Use
+
+1. Hover a marker to read its name and see any known cost or requirement.
+2. Click an available marker to center the camera. Use the game’s normal controls to interact with the destination.
+
+### Marker Catalogs
 
 Download the [Human marker CSV](docs/markers/human.csv) or [Undead marker CSV](docs/markers/undead.csv). Each lists the scene object, native component, Scout’s Map category, configuration keys, and the condition that clears the badge. The catalogs use the installed 0.8.070 Human and Undead scenes and include common runtime encounters. Scene entries still depend on the game’s discovery, scenario and progression rules.
 
@@ -34,7 +52,7 @@ Download the [Human marker CSV](docs/markers/human.csv) or [Undead marker CSV](d
 
 The CSVs also identify native-only interactions, including scripted NPC dialogue steps and ordinary city construction plots.
 
-## Marker visibility
+### Marker Visibility
 
 Each category under `[Markers]` accepts `true` for normal visibility, `false` to hide it, or `While Details Held` to show it only while you hold the game’s Details action. Use Alt with the default keyboard binding or your configured Details control on gamepad. You can also use these modes for `UnitBuildingUpgrades`.
 
@@ -47,7 +65,21 @@ RareFinds = false
 
 The mode controls Scout’s Map badges. Normal discovery, availability, and completion rules still apply.
 
-## World building audit
+## Compatibility
+
+The marker catalogs cover the Human and Undead scenes from Super Fantasy Kingdom **0.8.070**. Marker availability follows native discovery and progression. Map badges are visible with a controller, and marker selection uses the mouse.
+
+## Screenshots
+
+![Human map at 1× showing the hover outline on a Scout’s Map marker.](docs/screenshots/current/human-marker-1x.png)
+
+![Undead map at 1.5× showing a locked site marker.](docs/screenshots/current/undead-marker-1p5x.png)
+
+## Development
+
+Set the build inputs in the [contributor guide](CONTRIBUTING.md#build-and-test) before running the build or package commands.
+
+### World Building Audit
 
 The installed game’s Human and Undead scene data contains the following marker families.
 
@@ -61,21 +93,23 @@ The installed game’s Human and Undead scene data contains the following marker
 | Experience shrine, Seer, random-item site, Pirates, Wonder, and the Doctor’s Hut cloud-color control | Marked while the relevant native action is available or has a known temporary block. |
 | Ordinary city construction buttons, evolution plots, General’s item-placement grid, tutorial objects, and inactive legacy scripts | Native controls. These objects have different interaction paths or no active building action. |
 
-## Screenshots
+### Build and Import Locally
 
-![Human map at 1× showing the hover outline on a Scout’s Map marker.](docs/screenshots/current/human-marker-1x.png)
-
-![Undead map at 1.5× showing a locked site marker.](docs/screenshots/current/undead-marker-1p5x.png)
-
-## Build and import locally
-
-Use the installed Windows game and a BepInEx 5 profile. The project defaults to the D: Steam library and the Daybook Dev Thunderstore profile. Override these paths with `-p:GameDir=...` and `-p:ProfileDir=...` as needed.
+Select the game build and BepInEx 5 profile using the [contributor guide](CONTRIBUTING.md#build-and-test).
 
 ```powershell
 dotnet build ScoutsMap.csproj -c Release
-dotnet run --project checks/LayoutChecks.csproj -c Release
-./checks/CheckNativeFields.ps1
+dotnet run --project tests/LayoutChecks.csproj -c Release
+./tests/CheckNativeFields.ps1
 python package.py
 ```
 
 Import `dist/ScoutsMap-0.4.2.zip` as a local mod in Thunderstore Mod Manager. The archive contains the plugin and package metadata. The build references game and loader DLLs from the installed dependencies.
+
+## Contributing
+
+See the [contributing guide](CONTRIBUTING.md) for workflow and issue reports.
+
+## License and Credits
+
+See the [repository license](LICENSE) for the mod code. Game assets retain their respective ownership.

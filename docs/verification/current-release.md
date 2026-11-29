@@ -4,7 +4,7 @@ Package `ScoutsMap`. Source manifest version `0.4.2`.
 
 ## Build and package inputs
 
-- C# project and checks. [ScoutsMap.csproj](../../ScoutsMap.csproj) · [checks](../../checks)
+- C# project and checks. [ScoutsMap.csproj](../../ScoutsMap.csproj) · [tests](../../tests)
 - Package manifest, icon, and recipe. [thunderstore/manifest.json](../../thunderstore/manifest.json) · [thunderstore/icon.png](../../thunderstore/icon.png) · [package.py](../../package.py)
 - Packaged README source. [thunderstore/README.md](../../thunderstore/README.md)
 - Approved screenshots. [docs/screenshots](../../docs/screenshots)
