@@ -1,6 +1,6 @@
 # Current release
 
-- Status — Local release ZIP verified.
+- Status — Public release verified in Super Fantasy Kingdom → Mods. [Thunderstore listing](https://thunderstore.io/c/super-fantasy-kingdom/p/GKJ/ScoutsMap/)
 - Package — `ScoutsMap 0.6.0`
 - Game — Super Fantasy Kingdom `0.8.070`
 - ZIP filename — `ScoutsMap-0.6.0.zip`
@@ -18,6 +18,9 @@
 
 ## Verification
 
+- The [public 0.6.0 download](https://thunderstore.io/package/download/GKJ/ScoutsMap/0.6.0/) matches the verified release ZIP byte for byte. The public icon also matches its packaged bytes.
+- The public Details uses the packaged player guide. The display settings table, both screenshots, and the Visitor Calendar and Production Bottlenecks links were checked on the live listing.
+- [Source tag v0.6.0](https://github.com/GKJ-Super-Fantasy-Kingdom/scouts-map/tree/v0.6.0) identifies release commit `b98816f0fc92753a93402762762dd86fc91c3b95`.
 - The release ZIP replaces only the packaged player guide in approved candidate `4a0217593ca0031e85b1f06bbcb8350d1b529d3de8eab565832a0240de4a915e`. The packaged DLL matches the DLL in the approved Test - Mods profile. The verifier checked the manifest, icon, guide, license, changelog, and DLL.
 - The tested code and fixtures were built from the scoped changes in this release on top of `d09ec73d1ae33f192087b48e02fcd967d566a291`. The Release build, configuration round-trip, 1× and 1.5× layout fixtures, and native field checks passed offline before user sign-off.
 - The included [Human hover](../screenshots/current/human-marker-1x.png) and [Undead locked marker](../screenshots/current/undead-marker-1p5x.png) captures show version 0.4.2 on game build 0.8.069. There are no exact-build 0.6.0 captures in this release.
