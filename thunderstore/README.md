@@ -49,6 +49,8 @@ These captures show version 0.4.2 on game build 0.8.069.
 
 ## Compatibility
 
+Runs on Super Fantasy Kingdom **0.8.071**.
+
 Scout’s Map targets Super Fantasy Kingdom 0.8.070 and includes Human and Undead marker catalogs. It uses the game’s discovery and availability rules and stores no save data.
 
 Use [Visitor Calendar](https://thunderstore.io/c/super-fantasy-kingdom/p/GKJ/VisitorCalendar/) for arrival dates and [Production Bottlenecks](https://thunderstore.io/c/super-fantasy-kingdom/p/GKJ/ProductionBottlenecks/) for blocked building production.

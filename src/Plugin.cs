@@ -13,7 +13,7 @@ using UnityEngine.UI;
 
 namespace ScoutsMap
 {
-    [BepInPlugin(Id, "Scout's Map", "0.6.0")]
+    [BepInPlugin(Id, "Scout's Map", "0.6.1")]
     public sealed class Plugin : BaseUnityPlugin
     {
         private const string Id = "gkj.scoutsmap";
@@ -52,6 +52,15 @@ namespace ScoutsMap
 
         private void Awake()
         {
+            const string testedGameVersion = "0.8.071";
+            var runningGameVersion = UnityEngine.Application.version;
+            if (!System.Version.TryParse(runningGameVersion, out var gameVersion) ||
+                gameVersion > new System.Version(testedGameVersion))
+            {
+                Logger.LogWarning($"Super Fantasy Kingdom {runningGameVersion} is untested for this mod. " +
+                    $"Last tested on {testedGameVersion}. If you encounter an issue while playing with this mod, report it at https://github.com/GKJ-Super-Fantasy-Kingdom/scouts-map/issues");
+            }
+
             harmony = new Harmony(Id);
             try
             {

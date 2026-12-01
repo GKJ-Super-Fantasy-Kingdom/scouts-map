@@ -79,6 +79,8 @@ Visibility requires both the category and placement to be enabled. A cap priorit
 
 ## Compatibility
 
+This release was checked in the combined Human and Undead lineup on Super Fantasy Kingdom **0.8.071** (Steam build 27039786).
+
 The marker catalogs cover the Human and Undead scenes from Super Fantasy Kingdom **0.8.070**. Marker availability follows native discovery and progression. Map badges are visible with a controller, and marker selection uses the mouse.
 
 ## Screenshots

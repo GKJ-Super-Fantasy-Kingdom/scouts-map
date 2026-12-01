@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1 - 2026-12-01
+
+- Verify compatibility with Super Fantasy Kingdom 0.8.071.
+- Ask players to report an issue only if they encounter a problem while using the mod on an unverified build.
+
 ## 0.6.0
 
 - Configure on-screen badges and edge arrows independently, and choose whether to hide unavailable destinations, cap edge arrows, or resize badges.
