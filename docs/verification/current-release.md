@@ -1,6 +1,6 @@
 # Current release
 
-- Status — Local package verified.
+- Status — Public release verified.
 - Package — ScoutsMap 0.6.1
 - Game — Super Fantasy Kingdom 0.8.071
 - ZIP filename — ScoutsMap-0.6.1.zip
@@ -8,6 +8,13 @@
 - DLL SHA-256 — ea5e2b894e82d6daf1c066e75e78f23d8c463f087894cc94d2260d8b489dbbd5
 - Verified on — 2026-12-01
 - Evidence scope — Installed game checks, package verification and managed-code equivalence with the live-tested candidate.
+- Namespace — GKJ
+- Community — super-fantasy-kingdom
+- Category — mods
+- Listing URL — https://thunderstore.io/c/super-fantasy-kingdom/p/GKJ/ScoutsMap/
+- Source repository — https://github.com/GKJ-Super-Fantasy-Kingdom/scouts-map
+- Source tag — v0.6.1
+- Source commit — cb68900c5b6525ebbc4905c23d2c2a8b25977973
 
 ## Build and package inputs
 
@@ -19,3 +26,9 @@
 - Checked manifest, plugin name and version, archive member inventory, icon, README and license bytes.
 - Compared the release DLL with the candidate. Managed signatures, method bodies, exception handlers, dependency references, and embedded resources matched after allowing for version metadata.
 - The prior-version DLL loaded in the combined Human and Undead gameplay and Continue checks.
+
+## Public readback
+
+- Verified on 2026-12-01 UTC. This is the latest active GKJ version in the Super Fantasy Kingdom Mods category. The exact public ZIP matches the SHA-256 above.
+- The public icon matches the packaged PNG byte for byte. The live Details page includes the packaged screenshot and compatibility destinations.
+- GitHub's release tag resolves to the source commit above.
