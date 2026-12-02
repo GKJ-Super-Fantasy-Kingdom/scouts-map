@@ -118,14 +118,16 @@ namespace ScoutsMap
         }
 
         public bool IsRaycastLocationValid(Vector2 screenPoint, Camera eventCamera) =>
-            GamepadManager.Instance == null || !GamepadManager.Instance.IsGamepadInUse();
+            (GamepadManager.Instance == null || !GamepadManager.Instance.IsGamepadInUse()) &&
+            !owner.ReservedAreaAt(screenPoint);
 
         public void OnPointerDown(PointerEventData eventData)
         {
-            if (eventData.button != PointerEventData.InputButton.Left)
+            if (eventData.button != PointerEventData.InputButton.Left ||
+                !IsRaycastLocationValid(eventData.position, eventData.pressEventCamera))
                 return;
             eventData.Use();
-            pressed = State == MarkerState.Available && IsRaycastLocationValid(eventData.position, eventData.pressEventCamera);
+            pressed = State == MarkerState.Available;
             RefreshOutline();
         }
 

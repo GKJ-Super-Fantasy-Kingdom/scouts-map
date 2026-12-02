@@ -13,7 +13,8 @@ using UnityEngine.UI;
 
 namespace ScoutsMap
 {
-    [BepInPlugin(Id, "Scout's Map", "0.6.1")]
+    [BepInPlugin(Id, "Scout's Map", "0.6.3")]
+    [DefaultExecutionOrder(100)] // Project the shortcut after Visitor Calendar adjusts it in LateUpdate.
     public sealed class Plugin : BaseUnityPlugin
     {
         private const string Id = "gkj.scoutsmap";
@@ -35,6 +36,9 @@ namespace ScoutsMap
         private readonly Dictionary<int, MarkerTarget> discovered = new Dictionary<int, MarkerTarget>();
         private MarkerGroups groups;
         private MarkerDisplay display;
+        private NativeIndicators nativeIndicators;
+        private readonly CalendarShortcutBounds calendarShortcut = new CalendarShortcutBounds();
+        private readonly List<MarkerBounds> reservedAreas = new List<MarkerBounds>();
         private bool scanSceneSites;
         private readonly List<MarkerPoint> occupied = new List<MarkerPoint>();
         private readonly Dictionary<Sprite, Bounds> spriteMeshBounds = new Dictionary<Sprite, Bounds>();
@@ -68,6 +72,8 @@ namespace ScoutsMap
                 display = new MarkerDisplay(Config);
                 System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(EncounterTargets).TypeHandle);
                 System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(WorldSites).TypeHandle);
+                System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(NativeIndicators).TypeHandle);
+                nativeIndicators = new NativeIndicators();
                 art = new MarkerArt();
                 harmony.PatchAll(typeof(Plugin).Assembly);
                 instance = this;
@@ -123,6 +129,7 @@ namespace ScoutsMap
             if (Time.unscaledTime >= rescanAt)
             {
                 RefreshTargets();
+                calendarShortcut.Refresh();
                 rescanAt = Time.unscaledTime + 0.25f;
             }
 
@@ -141,6 +148,10 @@ namespace ScoutsMap
             float sizeMultiplier = display.BadgeScale;
             float badgeScale = scale * sizeMultiplier;
 
+            nativeIndicators.Project(camera);
+            reservedAreas.Clear();
+            reservedAreas.AddRange(nativeIndicators.ScreenBounds);
+            calendarShortcut.AddTo(reservedAreas);
             occupied.Clear();
             edgeMarkers.Clear();
             bool detailsHeld = IsDetailsHeld();
@@ -187,6 +198,7 @@ namespace ScoutsMap
             rescanAt = 0f;
             scanSceneSites = true;
             spriteMeshBounds.Clear();
+            nativeIndicators.Clear();
             return true;
         }
 
@@ -214,10 +226,7 @@ namespace ScoutsMap
             if (WorldManager.Instance != null)
             {
                 foreach (var building in WorldManager.Instance.GetBuildingsWorld())
-                {
-                    if (building != null && !discovered.ContainsKey(building.GetInstanceID()))
-                        Track(MarkerTarget.ForSite(building));
-                }
+                    TrackSite(building);
                 TrackSite(WorldManager.Instance.GetWorldHero());
             }
             if (DepositManager.Instance != null)
@@ -226,6 +235,7 @@ namespace ScoutsMap
             if (scanSceneSites)
             {
                 scanSceneSites = false;
+                nativeIndicators.TrackOtherSceneIndicators();
                 foreach (var board in FindObjectsOfType<BuildingBoard>(true))
                     TrackSite(board);
                 foreach (var cage in FindObjectsOfType<UnitQuest>(true))
@@ -241,7 +251,10 @@ namespace ScoutsMap
 
         private void TrackSite(ClickableSprite target)
         {
-            if (target != null && !discovered.ContainsKey(target.GetInstanceID()))
+            if (target == null)
+                return;
+            nativeIndicators.TrackSite(target);
+            if (!discovered.ContainsKey(target.GetInstanceID()))
                 Track(MarkerTarget.ForSite(target));
         }
 
@@ -288,8 +301,10 @@ namespace ScoutsMap
 
             if (!anchored)
                 edgeMarkers.Add((marker, state, target));
-            else if (MarkerLayout.TryReserve(position, badgeScale, occupied))
-                ShowMarker(marker, state, position, Vector2.down, isEdge: false, sizeMultiplier);
+            else if (!MarkerLayout.TryKeepClear(frame, position, badgeScale, reservedAreas, out var clear))
+                HideMarker(marker, replaceNative: false);
+            else if (MarkerLayout.TryReserve(clear, badgeScale, occupied))
+                ShowMarker(marker, state, clear, new Vector2(top.x - clear.X, top.y - clear.Y), isEdge: false, sizeMultiplier);
             else
                 HideMarker(marker, replaceNative: true);
         }
@@ -317,7 +332,8 @@ namespace ScoutsMap
                     HideMarker(marker, replaceNative: false);
                     continue;
                 }
-                if (MarkerLayout.TryPlaceEdge(frame, target.x, target.y, center.x, center.y, badgeScale, occupied, out var position))
+                if (MarkerLayout.TryPlaceEdge(frame, target.x, target.y, center.x, center.y, badgeScale, occupied,
+                    out var position, reservedAreas))
                 {
                     ShowMarker(marker, state, position, (Vector2)target - new Vector2(position.X, position.Y),
                         isEdge: true, sizeMultiplier);
@@ -433,7 +449,7 @@ namespace ScoutsMap
 
             Vector2 badge = RectTransformUtility.WorldToScreenPoint(uiCamera, hovered.Rect.position);
             if (!MarkerLayout.TryPlaceTooltip(frame, new MarkerPoint(badge.x, badge.y), tooltip.sizeDelta.x * scale,
-                tooltip.sizeDelta.y * scale, badgeScale, occupied, out var position))
+                tooltip.sizeDelta.y * scale, badgeScale, occupied, out var position, reservedAreas))
             {
                 tooltip.gameObject.SetActive(false);
                 return;
@@ -444,6 +460,13 @@ namespace ScoutsMap
             tooltip.SetAsLastSibling();
             if (!tooltip.gameObject.activeSelf)
                 tooltip.gameObject.SetActive(true);
+        }
+
+        internal bool ReservedAreaAt(Vector2 screen)
+        {
+            var camera = GameCamera.Instance;
+            return calendarShortcut.Contains(screen) ||
+                nativeIndicators.Contains(camera != null ? camera.GetCamera() : null, screen);
         }
 
         private bool BadgeAt(Vector2 screen)
@@ -467,6 +490,7 @@ namespace ScoutsMap
                 var marker = MarkerTarget.ForEvent(o);
                 if (marker == null)
                     return;
+                instance.nativeIndicators.TrackSite(marker.Clickable);
                 if (instance.discovered.TryGetValue(marker.InstanceId, out var tracked))
                 {
                     tracked.AttachNativeMarker(__instance, ___image);

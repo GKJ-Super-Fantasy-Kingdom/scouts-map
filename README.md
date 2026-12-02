@@ -2,7 +2,7 @@
 
 Scout’s Map is a BepInEx navigation mod for Super Fantasy Kingdom. See the [player guide](thunderstore/README.md) for controls, marker settings, and installation.
 
-**Version 0.6.0** adds independent display settings for on-screen badges and edge arrows, plus expanded quest badges and star icons. See the [release verification](docs/verification/current-release.md) for package status.
+**Version 0.6.3** keeps map badges and hover labels clear of the game’s signs and the optional Visitor Calendar shortcut. See the [release verification](docs/verification/current-release.md) for package status.
 
 ## Installation
 
@@ -36,6 +36,8 @@ Install **ScoutsMap** by **GKJ** in your Super Fantasy Kingdom profile and choos
 The mod uses stock arrows to discover transient encounters and tracks each encounter while the target remains eligible. On-screen markers sit centered above targets when there is space inside the HUD-safe frame. Off-screen destinations and targets behind the HUD use directional badges. When markers would overlap, the marker with placement priority is shown.
 
 Routine resources, decorative objects, undiscovered content, and native villain portraits keep their stock UI.
+
+- **Keep native signs readable.** Scout’s Map leaves room for the game’s question and exclamation marks and the optional Visitor Calendar shortcut.
 
 ## How to Use
 
@@ -79,17 +81,15 @@ Visibility requires both the category and placement to be enabled. A cap priorit
 
 ## Compatibility
 
-This release was checked in the combined Human and Undead lineup on Super Fantasy Kingdom **0.8.071** (Steam build 27039786).
-
-The marker catalogs cover the Human and Undead scenes from Super Fantasy Kingdom **0.8.070**. Marker availability follows native discovery and progression. Map badges are visible with a controller, and marker selection uses the mouse.
+Scout’s Map works in Human and Undead on Super Fantasy Kingdom **0.8.071**. Marker availability follows the game’s discovery and progression, and the mod stores no save data. Badge selection uses the mouse. [Visitor Calendar](https://thunderstore.io/c/super-fantasy-kingdom/p/GKJ/VisitorCalendar/) remains optional.
 
 ## Screenshots
 
-These captures show version 0.4.2 on game build 0.8.069.
+These views show native question and exclamation marks beside Scout’s Map badges. Captured with Scout’s Map 0.6.2 on game build 0.8.071 at 1× UI scale.
 
-![Human map at 1× showing the hover outline on a Scout’s Map marker.](docs/screenshots/current/human-marker-1x.png)
+![Human Kingdom map with Scout’s Map badges beside a native question mark.](docs/screenshots/0.6.2/human-question-mark-1x.png)
 
-![Undead map at 1.5× showing a locked site marker.](docs/screenshots/current/undead-marker-1p5x.png)
+![Undead Kingdom map with a Scout’s Map badge above a native exclamation mark.](docs/screenshots/0.6.2/undead-exclamation-mark-1x.png)
 
 ## Development
 
@@ -120,7 +120,7 @@ dotnet run --project tests/LayoutChecks.csproj -c Release
 python package.py
 ```
 
-Import `dist/ScoutsMap-0.6.0.zip` as a local mod in Thunderstore Mod Manager. The archive contains the plugin and package metadata. The build references game and loader DLLs from the installed dependencies.
+Import `dist/ScoutsMap-0.6.3.zip` as a local mod in Thunderstore Mod Manager. The archive contains the plugin and package metadata. The build references game and loader DLLs from the installed dependencies.
 
 ## Contributing
 

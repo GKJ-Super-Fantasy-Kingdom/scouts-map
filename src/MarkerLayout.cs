@@ -26,6 +26,13 @@ namespace ScoutsMap
             Right = right;
             Top = top;
         }
+
+        internal bool Contains(MarkerPoint point) =>
+            point.X >= Left && point.X <= Right && point.Y >= Bottom && point.Y <= Top;
+
+        internal bool Overlaps(MarkerPoint center, float halfWidth, float halfHeight) =>
+            center.X + halfWidth > Left && center.X - halfWidth < Right &&
+            center.Y + halfHeight > Bottom && center.Y - halfHeight < Top;
     }
 
     internal static class MarkerLayout
@@ -38,6 +45,56 @@ namespace ScoutsMap
             result = new MarkerPoint(top.X, top.Y + half + 4f * scale);
             return result.X - half >= frame.Left && result.X + half <= frame.Right &&
                 result.Y - half >= frame.Bottom && result.Y + half <= frame.Top;
+        }
+
+        internal static bool TryKeepClear(MarkerBounds frame, MarkerPoint preferred, float scale,
+            IReadOnlyList<MarkerBounds> reserved, out MarkerPoint result)
+        {
+            float half = BadgeSize * scale / 2f;
+            // Include the drawn badge and a gutter around the reserved space.
+            float clearance = half + 3f * scale;
+            if (ClearsReservedAreas(preferred, clearance, clearance, reserved))
+            {
+                result = preferred;
+                return true;
+            }
+
+            MarkerPoint closest = default;
+            float best = 1.5f * BadgeSize * scale;
+            bool found = false;
+            foreach (var area in reserved)
+            {
+                Consider(new MarkerPoint(preferred.X, area.Top + clearance));
+                Consider(new MarkerPoint(area.Left - clearance, preferred.Y));
+                Consider(new MarkerPoint(area.Right + clearance, preferred.Y));
+            }
+            result = closest;
+            return found;
+
+            void Consider(MarkerPoint point)
+            {
+                if (point.Y < preferred.Y ||
+                    point.X - half < frame.Left || point.X + half > frame.Right ||
+                    point.Y - half < frame.Bottom || point.Y + half > frame.Top)
+                    return;
+                float distance = Math.Abs(point.X - preferred.X) + point.Y - preferred.Y;
+                if (distance > best || (found && distance == best) ||
+                    !ClearsReservedAreas(point, clearance, clearance, reserved))
+                    return;
+                best = distance;
+                closest = point;
+                found = true;
+            }
+        }
+
+        private static bool ClearsReservedAreas(MarkerPoint point, float halfWidth, float halfHeight,
+            IReadOnlyList<MarkerBounds> reserved)
+        {
+            if (reserved != null)
+                foreach (var area in reserved)
+                    if (area.Overlaps(point, halfWidth, halfHeight))
+                        return false;
+            return true;
         }
 
         internal static bool TryReserve(MarkerPoint candidate, float scale, List<MarkerPoint> occupied)
@@ -53,7 +110,8 @@ namespace ScoutsMap
         }
 
         internal static bool TryPlaceTooltip(MarkerBounds frame, MarkerPoint badge,
-            float width, float height, float scale, IReadOnlyList<MarkerPoint> occupied, out MarkerPoint point)
+            float width, float height, float scale, IReadOnlyList<MarkerPoint> occupied, out MarkerPoint point,
+            IReadOnlyList<MarkerBounds> reserved = null)
         {
             point = default;
             float halfWidth = width / 2f;
@@ -88,13 +146,16 @@ namespace ScoutsMap
                 candidate = default;
                 if (x < left || x > right || y < bottom || y > top)
                     return false;
+                var position = new MarkerPoint(x, y);
+                if (!ClearsReservedAreas(position, halfWidth + 3f * scale, halfHeight + 3f * scale, reserved))
+                    return false;
                 foreach (var marker in occupied)
                 {
                     if (Math.Abs(x - marker.X) < halfWidth + clearance &&
                         Math.Abs(y - marker.Y) < halfHeight + clearance)
                         return false;
                 }
-                candidate = new MarkerPoint(x, y);
+                candidate = position;
                 return true;
             }
         }
@@ -106,7 +167,8 @@ namespace ScoutsMap
         }
 
         internal static bool TryPlaceEdge(MarkerBounds frame, float targetX, float targetY,
-            float centerX, float centerY, float scale, List<MarkerPoint> occupied, out MarkerPoint result)
+            float centerX, float centerY, float scale, List<MarkerPoint> occupied, out MarkerPoint result,
+            IReadOnlyList<MarkerBounds> reserved = null)
         {
             result = default;
             float half = BadgeSize * scale / 2f;
@@ -124,9 +186,11 @@ namespace ScoutsMap
             bool slideVertically = x == left || x == right ||
                 (y != bottom && y != top && Math.Abs(x - midX) > Math.Abs(y - midY));
             float spacing = (BadgeSize + 4f) * scale;
+            float clearance = half + 3f * scale;
+            int steps = (int)Math.Ceiling((slideVertically ? top - bottom : right - left) / spacing);
 
-            // Prefer the projected position, then spread equally to either side along its edge.
-            for (int slot = 0; slot <= occupied.Count * 2; slot++)
+            // A single HUD control can cover several slots. Search as far as this edge allows.
+            for (int slot = 0; slot <= steps * 2; slot++)
             {
                 int step = (slot + 1) / 2 * (slot % 2 == 0 ? -1 : 1);
                 float offset = step * spacing;
@@ -135,7 +199,7 @@ namespace ScoutsMap
                     : new MarkerPoint(x + offset, y);
                 if (candidate.X < left || candidate.X > right || candidate.Y < bottom || candidate.Y > top)
                     continue;
-                if (!TryReserve(candidate, scale, occupied))
+                if (!ClearsReservedAreas(candidate, clearance, clearance, reserved) || !TryReserve(candidate, scale, occupied))
                     continue;
                 result = candidate;
                 return true;

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.3
+
+- Keep map badges and hover labels clear of the optional Visitor Calendar HUD shortcut.
+
+## 0.6.2
+
+- Keep Scout’s Map badges and tooltips clear of visible native question and exclamation marks.
+
 ## 0.6.1 - 2026-12-01
 
 - Verify compatibility with Super Fantasy Kingdom 0.8.071.

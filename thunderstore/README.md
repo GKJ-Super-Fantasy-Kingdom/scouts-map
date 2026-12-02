@@ -11,6 +11,8 @@ Find discovered destinations and events without losing your place on the map. Ho
 - **Read availability at a glance.** Dimmed markers show a lock. Hover for a known cost, setup timer, or other requirement. Available markers get a white edge when you hover or press.
 - **See where to go.** A marker sits above its visible target when there’s room. Directional arrows point to destinations beyond the visible map or behind the HUD.
 
+- **Keep native signs readable.** Scout’s Map leaves room for the game’s question and exclamation marks and the optional Visitor Calendar shortcut.
+
 ## How to Use
 
 1. Hover a marker to read its name and any cost or requirement.
@@ -37,21 +39,15 @@ Find each entity’s category and configuration key in the [Human marker CSV](ht
 
 ## Screenshots
 
-These captures show version 0.4.2 on game build 0.8.069.
+These views show native question and exclamation marks beside Scout’s Map badges. Captured with Scout’s Map 0.6.2 on game build 0.8.071 at 1× UI scale.
 
-**Human · 1× UI scale**
+![Human Kingdom map with Scout’s Map badges beside a native question mark.](https://raw.githubusercontent.com/GKJ-Super-Fantasy-Kingdom/scouts-map/v0.6.3/docs/screenshots/0.6.2/human-question-mark-1x.png)
 
-![Human map at 1× showing the white hover outline on an available marker.](https://raw.githubusercontent.com/GKJ-Super-Fantasy-Kingdom/scouts-map/22d276d347363d36d43849e21d833f6518a9eec9/docs/screenshots/current/human-marker-1x.png)
-
-**Undead · 1.5× UI scale**
-
-![Undead map at 1.5× showing a locked site marker and its requirement.](https://raw.githubusercontent.com/GKJ-Super-Fantasy-Kingdom/scouts-map/22d276d347363d36d43849e21d833f6518a9eec9/docs/screenshots/current/undead-marker-1p5x.png)
+![Undead Kingdom map with a Scout’s Map badge above a native exclamation mark.](https://raw.githubusercontent.com/GKJ-Super-Fantasy-Kingdom/scouts-map/v0.6.3/docs/screenshots/0.6.2/undead-exclamation-mark-1x.png)
 
 ## Compatibility
 
-Runs on Super Fantasy Kingdom **0.8.071**.
-
-Scout’s Map targets Super Fantasy Kingdom 0.8.070 and includes Human and Undead marker catalogs. It uses the game’s discovery and availability rules and stores no save data.
+Scout’s Map works in Human and Undead on Super Fantasy Kingdom **0.8.071**. Marker availability follows the game’s discovery and progression, and the mod stores no save data.
 
 Use [Visitor Calendar](https://thunderstore.io/c/super-fantasy-kingdom/p/GKJ/VisitorCalendar/) for arrival dates and [Production Bottlenecks](https://thunderstore.io/c/super-fantasy-kingdom/p/GKJ/ProductionBottlenecks/) for blocked building production.
 

@@ -86,4 +86,82 @@ if (MarkerLayout.CompareEdgePriority(true, 400, false, 100) >= 0 ||
     MarkerLayout.CompareEdgePriority(true, 100, true, 100) != 0)
     throw new Exception("Capped arrows should prefer available destinations, then the nearest in each group.");
 
-Console.WriteLine("PASS badge size, tooltip separation, anchored alignment, HUD clearance at 1x and 1.5x, and edge priority.");
+var indicatorFrame = new MarkerBounds(200, 110, 1080, 580);
+foreach (float uiScale in new[] { 1f, 1.5f })
+{
+    foreach (float zoom in new[] { 0.65f, 1f, 1.8f })
+    {
+        foreach (float size in new[] { 0.8f, 1f, 1.25f })
+        {
+            float badgeScale = uiScale * size;
+            float half = MarkerLayout.BadgeSize * badgeScale / 2f;
+            var top = new MarkerPoint(640, 345);
+            var icon = new MarkerBounds(640 - 7 * zoom, 345 + 5 * zoom, 640 + 7 * zoom, 345 + 22 * zoom);
+            if (!MarkerLayout.TryPlaceAbove(indicatorFrame, top, badgeScale, out var preferred))
+                throw new Exception("The normal entity anchor should fit this frame.");
+            if (!icon.Overlaps(preferred, half, half))
+                throw new Exception("The pre-fix anchor must reproduce native indicator overlap.");
+            if (!MarkerLayout.TryKeepClear(indicatorFrame, preferred, badgeScale, new[] { icon }, out var safe) ||
+                icon.Overlaps(safe, half + 2 * badgeScale, half + 2 * badgeScale) ||
+                Math.Abs(safe.X - preferred.X) + Math.Abs(safe.Y - preferred.Y) > 1.5f * MarkerLayout.BadgeSize * badgeScale ||
+                safe.Y < preferred.Y)
+                throw new Exception($"Keep the marker near its entity and clear of the native sign at {uiScale}x UI, zoom {zoom}, badge size {size}.");
+        }
+    }
+
+    float halfBadge = MarkerLayout.BadgeSize * uiScale / 2f;
+    var besideHud = new MarkerPoint(640, indicatorFrame.Top - halfBadge - 4);
+    var blockedAbove = new MarkerBounds(628, besideHud.Y - 4, 652, indicatorFrame.Top);
+    if (!MarkerLayout.TryKeepClear(indicatorFrame, besideHud, uiScale, new[] { blockedAbove }, out var sideways) ||
+        sideways.X == besideHud.X || sideways.Y != besideHud.Y ||
+        blockedAbove.Overlaps(sideways, halfBadge, halfBadge))
+        throw new Exception("A native indicator against the HUD requires a nearby sideways fallback.");
+    if (!MarkerLayout.TryKeepClear(indicatorFrame, besideHud, uiScale, Array.Empty<MarkerBounds>(), out var normal) ||
+        normal.X != besideHud.X || normal.Y != besideHud.Y ||
+        MarkerLayout.TryKeepClear(indicatorFrame, besideHud, uiScale, new[] { indicatorFrame }, out _))
+        throw new Exception("Keep the original anchor when clear, and suppress the badge when no safe anchor fits.");
+
+    occupied.Clear();
+    if (!MarkerLayout.TryPlaceEdge(indicatorFrame, 1800, 360, 640, 360, uiScale, occupied, out var edge))
+        throw new Exception("The default edge arrow should be visible.");
+    var edgeIcon = new MarkerBounds(edge.X - 5, edge.Y - 7, edge.X + 5, edge.Y + 7);
+    occupied.Clear();
+    if (!MarkerLayout.TryPlaceEdge(indicatorFrame, 1800, 360, 640, 360, uiScale, occupied, out var clearEdge, new[] { edgeIcon }) ||
+        edgeIcon.Overlaps(clearEdge, halfBadge, halfBadge))
+        throw new Exception("Edge arrows must skip slots occupied by native indicators.");
+
+    occupied.Clear();
+    var hovered = new MarkerPoint(640, 345);
+    occupied.Add(hovered);
+    if (!MarkerLayout.TryPlaceTooltip(indicatorFrame, hovered, 160 * uiScale, 44 * uiScale, uiScale, occupied, out var tip))
+        throw new Exception("The default tooltip should fit.");
+    var tooltipIcon = new MarkerBounds(tip.X - 7, tip.Y - 8, tip.X + 7, tip.Y + 8);
+    if (!MarkerLayout.TryPlaceTooltip(indicatorFrame, hovered, 160 * uiScale, 44 * uiScale, uiScale, occupied,
+            out var clearTip, new[] { tooltipIcon }) ||
+        tooltipIcon.Overlaps(clearTip, 80 * uiScale, 22 * uiScale))
+        throw new Exception("The hover panel must also leave native indicators visible.");
+}
+foreach (float uiScale in new[] { 1f, 1.5f })
+{
+    var frame = new MarkerBounds(200 * uiScale, 110 * uiScale, 1920 - 200 * uiScale, 1080 - 140 * uiScale);
+    foreach (int visits in new[] { 0, 3 })
+    {
+        // The right-hand shortcut is 126 units wide collapsed, 158 with visits, and grows for each row.
+        float right = frame.Right - 4 * uiScale;
+        var calendar = new MarkerBounds(right - (visits == 0 ? 126 : 158) * uiScale,
+            frame.Top - (22 + visits * 31) * uiScale, right, frame.Top);
+        occupied.Clear();
+        float half = MarkerLayout.BadgeSize * uiScale / 2f;
+        if (!MarkerLayout.TryPlaceEdge(frame, 2200, 1400, 960, 540, uiScale, occupied, out var original) ||
+            !calendar.Overlaps(original, half, half))
+            throw new Exception("The original edge slot must reproduce the Calendar overlap.");
+        occupied.Clear();
+        if (!MarkerLayout.TryPlaceEdge(frame, 2200, 1400, 960, 540, uiScale, occupied,
+                out var clear, new[] { calendar }) ||
+            calendar.Overlaps(clear, half + uiScale, half + uiScale) ||
+            clear.X != original.X || clear.Y >= original.Y)
+            throw new Exception($"The right edge must find room below Calendar at {uiScale}x UI with {visits} visitors.");
+    }
+}
+
+Console.WriteLine("PASS legacy layout, native indicators, and collapsed/expanded Calendar clearance at 1x and 1.5x.");

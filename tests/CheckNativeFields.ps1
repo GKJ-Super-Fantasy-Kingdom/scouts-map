@@ -14,7 +14,7 @@ $native = [Mono.Cecil.AssemblyDefinition]::ReadAssembly($nativePath)
 $mod = [Mono.Cecil.AssemblyDefinition]::ReadAssembly((Resolve-Path $modPath).Path)
 try {
     $count = 0
-    foreach ($owner in @('Plugin', 'MarkerTarget', 'EncounterTargets', 'WorldSites')) {
+    foreach ($owner in @('Plugin', 'MarkerTarget', 'EncounterTargets', 'WorldSites', 'NativeIndicators')) {
         $type = $mod.MainModule.GetType("ScoutsMap.$owner")
         $initializer = $type.Methods | Where-Object Name -CEQ '.cctor'
         foreach ($instruction in $initializer.Body.Instructions) {
